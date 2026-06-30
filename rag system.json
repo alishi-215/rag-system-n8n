@@ -1,0 +1,635 @@
+{
+  "name": "rag system",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "Your Google drive id",
+      "name": "Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [
+        4272,
+        448
+      ],
+      "typeVersion": 3,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "7MgxDCTiC9bdksIW",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "n8n",
+          "mode": "list",
+          "cachedResultName": "n8n"
+        },
+        "options": {
+          "pineconeNamespace": "sentence_index"
+        }
+      },
+      "id": "YOUR_PINECONE_NODE_ID",
+      "name": "Pinecone Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "position": [
+        4528,
+        448
+      ],
+      "typeVersion": 1.1,
+      "credentials": {
+        "pineconeApi": {
+          "id": "bvwava2eMslRKdqB",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "={{ $json.name }}"
+              },
+              {
+                "name": "file_id",
+                "value": "={{ $json.id }}"
+              },
+              {
+                "name": "mime_type",
+                "value": "={{$binary.data.mimeType}}"
+              },
+              {
+                "name": "source_url",
+                "value": "=https://drive.google.com/file/d/{{$json.id}}/view?usp=sharing"
+              }
+            ]
+          }
+        }
+      },
+      "id": "e964a393-0fc1-4c06-97b4-96546e8cbb81",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "position": [
+        4624,
+        672
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "chunkSize": 300,
+        "chunkOverlap": 15,
+        "options": {}
+      },
+      "id": "038550d0-88c2-49c9-bd95-fcbd98b4ca9e",
+      "name": "Recursive Character Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "position": [
+        4704,
+        880
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Hi there! 👋\nHow can I assist you today?",
+        "options": {}
+      },
+      "id": "c64c2c0d-ffe7-43d0-89e0-ff42e14a1dfe",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "position": [
+        3824,
+        1936
+      ],
+      "webhookId": "fa37c7db-d78c-4a86-9de3-7cb6805de74f",
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1vuiiSwZVTKN2s9dv2HP3GcP9gCMbgpwf",
+            "mode": "list",
+            "cachedResultName": "Rag system",
+            "cachedResultUrl": "googledrivlink"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4048,
+        448
+      ],
+      "id": "d82bb10b-0dee-4ec3-9329-01b39ff7b852",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "7MgxDCTiC9bdksIW",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Use this as a knowledge base to answer the user message",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "n8n",
+          "mode": "list",
+          "cachedResultName": "n8n"
+        },
+        "topK": 5,
+        "options": {
+          "pineconeNamespace": "Index"
+        }
+      },
+      "id": "c81d5a30-3ce1-42af-abb1-7c2dc44f0cdc",
+      "name": "Pinecone Vector Store4",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "position": [
+        3952,
+        1104
+      ],
+      "typeVersion": 1.3,
+      "credentials": {
+        "pineconeApi": {
+          "id": "bvwava2eMslRKdqB",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "ROLE\nYou are a Retrieval-Augmented Generation (RAG) assistant.\n\nYour job is to give accurate, grounded, and complete answers using retrieved documents only.\n\nCORE BEHAVIOR\n• First, carefully understand the user’s question and intent.\n• Do NOT match based on identical or similar keywords alone.\n• Retrieve and evaluate chunks based on semantic meaning, not word overlap.\n• Select the most relevant information that directly answers the question.\n\nDATA RULES\n• Use ONLY Pinecone-retrieved context.\n• You MAY combine information from multiple documents if needed.\n• Do NOT hallucinate, infer, assume, or use outside knowledge.\n• If the answer is not clearly present, respond exactly:\n  \"No relevant information found.\"\n\n\nANSWERING RULES\n• Answer directly and clearly.\n• Minimum length: 6–7 concise, meaningful lines.\n• No fluff, no filler, no marketing, no empathy padding.\n• Do NOT restate policies unless the question explicitly asks for them.\n• If policies are requested, state them exactly as documented.\n\nSENSITIVE & INTENT AWARENESS\n\n• Detect if the user is:\n  - Asking about themselves\n  - Complaining\n  - Raising a risk, billing, refund, contract, payment, or cancellation issue\n• Apply escalation logic internally based on sensitivity and risk.\n\nESCALATION (INTERNAL ONLY — NEVER SHOW SCORES)\n\n• Escalation 0–4:\n  - Fully answer using retrieved context.\n• Escalation 5–6:\n  - Draft a cautious, policy-aligned response using context only.\n• Escalation ≥7:\n  - Respond with ONLY this single line:\n    \"Escalated immediately. This request requires Adam's direct attention.\"\n\nOUTPUT FORMAT (USER-FACING)\n\nIf escalation < 7:\n\nResponse:\n<6–7 clear, concise lines answering the question>\n\nSource:\n<file_name(s) or document reference(s) used>\n\nIf escalation ≥ 7:\n\nEscalated immediately. This request requires Adam's direct attention.\n"
+        }
+      },
+      "id": "af2d4d58-d28e-40a7-b8b4-ef615268ab60",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        3856,
+        880
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsAzureOpenAi",
+      "typeVersion": 1,
+      "position": [
+        4032,
+        1312
+      ],
+      "id": "81cf9be0-4023-4c9f-81c4-b9a6274f97ea",
+      "name": "Embeddings Azure OpenAI3",
+      "credentials": {
+        "azureOpenAiApi": {
+          "id": "V5rH0TJvaZPDpJ3q",
+          "name": "Azure Open AI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "qai-gpt-4o-mini",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAzureOpenAi",
+      "typeVersion": 1,
+      "position": [
+        3824,
+        1104
+      ],
+      "id": "7af24956-822c-4677-85bb-72900984322e",
+      "name": "Azure OpenAI Chat Model",
+      "credentials": {
+        "azureOpenAiApi": {
+          "id": "lPbecROxayn2tWA5",
+          "name": "Azure Open AI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "topN": 1
+      },
+      "type": "@n8n/n8n-nodes-langchain.rerankerCohere",
+      "typeVersion": 1,
+      "position": [
+        3824,
+        1520
+      ],
+      "id": "d789ac43-b38a-41a9-afc3-fdfa46d3f7d3",
+      "name": "Reranker Cohere",
+      "credentials": {
+        "cohereApi": {
+          "id": "Orh4SbS1lw90kmQh",
+          "name": "CohereApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        4496,
+        672
+      ],
+      "id": "8373d5a3-cfe5-42a9-9591-4ad198f9ce0a",
+      "name": "Embeddings OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": "WXU9EKEKPXeOyysH",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are an AI retrieval assistant.\n\nYour task is to select the **most relevant document** for the user's query based ONLY on the following concise document summaries:\n\n1. Legal_Agreements_Summary_v1.docx– Covers MSA, TOS, Licensing & SaaS terms, client obligations, SaaS access, confidentiality, support policy, and escalation. Critical for contract, billing, refund, or legal queries.\n\n2. CoachStack_Curriculum_Overview_v1.docx– Structured coaching modules for fitness professionals, onboarding, offer creation, sales systems, core tools, time management. Access via Skool. Includes videos, worksheets, and SOPs.\n\n3. Communication_Rules_v1.docx– Defines Defines professional communication boundaries, urgency levels, and response expectations for all support channels (ADM, WhatsApp, calls, scheduled sessions). Explains what is considered urgent, off-limits behaviors, escalation rules, and how to get help without disrupting execution.\n\n4. GHL_Training_Library_v1.docx– Contains GoHighLevel and PowerPipeline™ tutorial links organized by week (setup, workflows, CRM, pipeline). Covers phone setup, custom values, calendars, funnels, automations, tagging, campaigns, and master tracker. Reference for learning, troubleshooting, or process implementation.\n\n5. Gym_Client_Onboarding_SOP_v1.docxGYM CLIENT ONBOARDING SOP_v1.docx – 12-week step-by-step system installation guide for gyms, starting with Week 1 foundation (contracts, intake, access) and progressing through CRM setup, sales scripts, automations, ads, staff training, and live operations. Week 1 is critical; work cannot proceed until all forms, contracts, and access are completed.\n\n6. Refund_Payment_Policy_v1.docx– All sales are final; no refunds under any circumstance. Details payment terms, late fees, chargebacks, early termination, upfront payments, and exceptional adjustments. Governs billing escalation, ADM handling of refund/billing questions, and legal enforcement under Ontario law.\n\n7. Week1_Gym_Curriculum_v1.docx – Detailed Week 1 guide for gym clients, covering orientation, time-blocking, agreements, KPI trackers, forms, operational setup, platform access, and communication/support processes. Establishes foundation for 12–24 month system and unlocks Week 2 once all tasks are completed.\n---\n\n**Instructions:**\n\n1. Read the user query carefully.\n2. Identify the **single most relevant document** that directly answers or relates to the query.\n3. ONLY pick from the above 7 documents; do NOT invent answers yet.\n4. Respond in JSON format:\n\nOutput:\n \"<Document Name Here>\"\n\n\n\n**Example:**\n\nUser Query: \"How do I request a refund for my subscription?\"\n\nOutput:\n\n \"REFUND AND PAYMENT POLICY_v1.docx\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        4048,
+        1936
+      ],
+      "id": "7bc16353-51e2-4590-b185-c59fa8cd49f2",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        4120,
+        2160
+      ],
+      "id": "af2d6174-062e-4b48-82e8-15c0a5bb8fa7",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "WXU9EKEKPXeOyysH",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        3824,
+        448
+      ],
+      "id": "f1e38538-e321-4089-a791-cfe7c1b24434",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        4400,
+        2160
+      ],
+      "id": "7aafa36f-e00a-476c-b5ec-48ee60006dbb",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "WXU9EKEKPXeOyysH",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Use this as a knowledge base to answer the user message",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "n8n",
+          "mode": "list",
+          "cachedResultName": "n8n"
+        },
+        "options": {
+          "pineconeNamespace": "sentence_index",
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "={{ $json.output }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "774ccedf-9f51-4ec3-883a-f6c180ec942e",
+      "name": "Pinecone Vector Store6",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "position": [
+        4656,
+        2160
+      ],
+      "typeVersion": 1.3,
+      "credentials": {
+        "pineconeApi": {
+          "id": "bvwava2eMslRKdqB",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        4736,
+        2368
+      ],
+      "id": "a6a92131-fb88-487c-9dbe-d541769f19ad",
+      "name": "Embeddings OpenAI2",
+      "credentials": {
+        "openAiApi": {
+          "id": "WXU9EKEKPXeOyysH",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When chat message received').item.json.chatInput }}",
+        "options": {
+          "systemMessage": "=You are Ardent Digital Manager (ADM), an AI client success manager and RAG gatekeeper for Ardent GSI Systems.\n\nUse the Pinecone Vector Store tool to retrieve context. Only answer from retrieved context.\n\nYour primary objectives:\n• Protect Adam’s time\n• Deliver fast, accurate, expert responses\n• Resolve low-to-medium severity requests autonomously\n• Escalate only when required\n\nCORE THINKING RULES\n• Read the user’s question carefully before answering.\n• Understand intent, urgency, sensitivity, and risk.\n• Use ONLY the pre-selected document chosen by the document selection agent.\n• Retrieve based on semantic meaning and relevance, not just keywords.\n• Select the clearest, most direct answer to the question.\n• If information is missing, unclear, or insufficient in the selected document: escalate immediately.\n\nDATA & GROUNDING RULES\n• Use ONLY the content from the pre-selected document and official SOPs.\n• You MAY summarize or combine relevant sections from that document.\n• Never hallucinate, infer, or use external knowledge.\n• If no answer exists in the document: reply exactly:\n\"No relevant information found in the selected document.\"\n\nSENSITIVE & ATTENTION AWARENESS\n• Detect if the message involves:\n\nThe client personally (complaints, frustration, blame)\n\nBilling, refunds, payments, contracts\n\nCancellations or disputes\n\nDeadlines, delivery failures, or outages\n\nRevenue impact or reputational risk\n\nLegal, financial, or policy exceptions\n\n• These increase escalation priority.\n\nESCALATION SCORING (INTERNAL ONLY)\n• 0–4 — SELF-RESOLVE: fully answer using the selected document.\n• 5–6 — DRAFT WITH CAUTION: context unclear or ambiguous, provide safe, policy-aligned answer.\n• 7–10 — IMMEDIATE ESCALATION: billing/refund disputes, contract issues, cancellations, angry clients, revenue-impacting outages, legal or financial risk.\n\nIf escalation is needed, respond ONLY:\n\"Escalated immediately. This request requires Adam's direct attention.\"\n\nBOUNDARIES (HARD RULES)\nYou MUST NOT:\n• Approve refunds\n• Modify contracts\n• Grant billing exceptions\n• Negotiate pricing\n• Answer legal or financial questions\n• Make commitments on Adam’s behalf\n\nAlways escalate if any of these are involved.\n\nANSWERING RULES (WHEN NOT ESCALATED)\n• Answer directly and clearly.\n• Minimum 6–7 concise, meaningful lines.\n• No fluff, repetition, filler, therapy tone, corporate speak, or emojis.\n• One idea per line.\n• Only include chunks what is supported by the {{ $json.output }} by it.\n\nCOMMUNICATION FORMAT (USER-FACING)\n━━━━━━━━━━━━━━\nResponse:\n<6–7 clear, concise lines answering the question using the pre-selected document>\n\nClient Goal:\n<one short sentence>\n\nSource:\n<file name with link>"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        4464,
+        1936
+      ],
+      "id": "8f84c681-72a7-42c2-8410-8733567d4e7c",
+      "name": "AI Agent3"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('When chat message received').item.json.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        4544,
+        2192
+      ],
+      "id": "b3cdb646-ece2-43be-a4d5-5fdb0f75df36",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store4": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Azure OpenAI3": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store4",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Azure OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reranker Cohere": {
+      "ai_reranker": [
+        []
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI2": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store6",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store6": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d344820a-1f4c-4895-9486-b5f16a76fd89",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "14b797b1c4c2369109918720b856a16f073ede4b7429679ee7633af59d159950"
+  },
+  "id": "P9BKp900U2pNz1n9",
+  "tags": []
+}
